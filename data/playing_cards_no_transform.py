@@ -20,9 +20,7 @@ class PlayingCardsNoTransform(DisentangledSampler):
 
     """
 
-    def __init__(self, data_dir = 'datasets/playing_card_games/simple_playing_cards',
-                observed_latent_factor_indices=None,
-                seed=42):
+    def __init__(self, data_dir = 'datasets/simple_playing_cards', seed=42):
         self.data_dir = data_dir
         self.labels = {}
         with open(os.path.join(data_dir, 'simple_playing_card_labels.csv'), 'r') as f:
@@ -48,17 +46,6 @@ class PlayingCardsNoTransform(DisentangledSampler):
         self.latent2suit[2] = 'h'
         self.latent2suit[3] = 's'
 
-
-    @property
-    def num_observed_latent_factors(self):
-        return len(self.observed_latent_factor_indices)
-    
-    @property
-    def observed_latent_factor_sizes(self):
-        return [self.latent_sizes[i] for i in self.observed_latent_factor_indices]
-    
-    @property
-    def example_shape(self):
         return self.data_shape
     
     @property

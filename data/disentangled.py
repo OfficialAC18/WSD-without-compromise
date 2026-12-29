@@ -3,17 +3,6 @@ from abc import ABC, abstractmethod
 
 
 class DisentangledSampler(ABC):
-    @abstractmethod
-    def num_observed_latent_factors(self):
-        raise NotImplementedError()
-    
-    @abstractmethod
-    def observed_latent_factor_sizes(self):
-        raise NotImplementedError()
-    
-    @abstractmethod
-    def example_shape(self):
-        raise NotImplementedError()
     
     @abstractmethod
     def sample_latent_factors(self, num_samples):
@@ -45,8 +34,9 @@ class DisentangledDataset(Dataset):
                                                        observed_idx = self.observed_idx,
                                                        return_latents = self.return_latents)
 
-    def __getitems__(self, idx):
-        return self.sampler.sample_paired_observations(num_samples = len(idx),
+    def __getitems__(self, idxs):
+        return self.sampler.sample_paired_observations(num_samples = len(idxs),
                                                        k = self.k_observed,
                                                        observed_idx = self.observed_idx,
-                                                       return_latents = self.return_latents)
+                                                       return_latents = self.return_latents,
+                                                       idxs = idxs)

@@ -18,42 +18,24 @@ class Dsprites(DisentangledSampler):
     5 - Y position (32 possible values) 
     """
 
-    def __init__(self, data_dir, observed_latent_factor_indices=None, seed=42):
-        self.data = np.load(os.path.join(data_dir,'dsprites_ndarray_co1sh3sc6or40x32y32_64x64.npz'),
+    def __init__(self, data_dir, seed=42):
+        data = np.load(os.path.join(data_dir,'dsprites_ndarray_co1sh3sc6or40x32y32_64x64.npz'),
                             encoding='latin1',
                             allow_pickle=True)
-        self.images = torch.from_numpy(self.data['imgs'])
+        self.images = torch.from_numpy(data['imgs'])
         # (1, 64, 64)
         self.data_shape = self.images[0].unsqueeze(0).shape
-
+        self.num_latent_factors = 6
+        self.latent_factor_indices = range(6)
         # [ 1,  3,  6, 40, 32, 32], the number of unique values for each factor
-        self.latent_factor_sizes = torch.from_numpy(self.data['metadata'][()]['latents_sizes'])
+        self.latent_factor_sizes = torch.from_numpy(data['metadata'][()]['latents_sizes'])
         # [737280, 245760, 40960, 1024, 32, 1], the number of indices you need to shift to get to the next unique value of a factor
         self.factor_bases = torch.prod(self.latent_factor_sizes) / torch.cumprod(self.latent_factor_sizes, dim=0)
-
-        # which latent factors are observed and can therefore be sampled
-        self.observed_latent_factor_indices = list(
-            range(6)) if observed_latent_factor_indices is None else observed_latent_factor_indices
-        self.unobserved_latent_factor_indices = [i for i in range(len(self.latent_factor_sizes)) if i not in self.observed_latent_factor_indices]
-
         self.rand_generator = torch.Generator().manual_seed(seed)
-
-    @property
-    def num_observed_latent_factors(self):
-        return len(self.observed_latent_factor_indices)
-     
-    @property
-    def observed_latent_factor_sizes(self):
-        return [self.latent_factor_sizes[i] for i in self.observed_latent_factor_indices]
-    
-    @property
-    def example_shape(self):
-        return self.data_shape
     
     @property
     def num_examples(self):
         return len(self.images)
-    
 
     def sample_latent_factors(self, num_samples):
         """
@@ -90,7 +72,8 @@ class Dsprites(DisentangledSampler):
         else:
             return images
 
-    def sample_paired_observations(self, num_samples=1, k = -1, observed_idx='constant', return_latents=False):
+    def sample_paired_observations(self, num_samples=1, k = -1, observed_idx='constant', return_latents=False,
+                                   idxs = None):
         """
         Generate the required paired examples for Weak Disentanglement
         Args:
@@ -98,6 +81,7 @@ class Dsprites(DisentangledSampler):
             k: int, number of uncommon factors between X1 and X2. If set to -1, it is randomly sampled between 1 and all observed factors
             observed_idx: str, 'constant' or 'random', if 'constant', then the number of different factors are the same for all pairs, if 'random', then the number of different factors are randomly sampled for each pair
             return_latents: bool, whether to return the latent factors as well
+            idxs: list of ints, which samples to get
         
         Returns:
             (X1,X2): torch.Tensor, The pair of examples which have d-k common factors.
@@ -113,14 +97,14 @@ class Dsprites(DisentangledSampler):
         if k == -1:
             # At least one changes, at least one stays the same
             if observed_idx == 'constant':
-                k_observed = torch.randint(1, len(self.observed_latent_factor_indices), (1,), generator=self.rand_generator).repeat(num_samples,)
+                k_observed = torch.randint(1, self.num_latent_factors, (1,), generator=self.rand_generator).repeat(num_samples,)
             else:
-                k_observed = torch.randint(1, len(self.observed_latent_factor_indices), (num_samples,), generator=self.rand_generator)
+                k_observed = torch.randint(1, self.num_latent_factors, (num_samples,), generator=self.rand_generator)
         else:
             k_observed = torch.tensor([k]).repeat(num_samples,)
         
         #Randomly sample the indices of the k-different factors, remember that this is for the observed latent factors
-        observed_indices = torch.Tensor(self.observed_latent_factor_indices)
+        observed_indices = torch.Tensor(self.latent_factor_indices)
         diff_factors = [observed_indices[torch.randperm(len(observed_indices), generator=self.rand_generator)][:k_observed[idx_inner]] for idx_inner in range(num_samples)]
 
         labels = torch.zeros(all_factors_x1.shape)

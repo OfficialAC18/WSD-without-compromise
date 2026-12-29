@@ -45,11 +45,8 @@ def main(args):
                                 k_observed=args.k)
 
     #Load the dataloader
-    dataloader = DataLoader(dataset,
-                            batch_size=args.batch_size,
-                            shuffle=True, collate_fn=lambda data: data)
-    
-    
+    dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True, collate_fn=lambda data: data)
+
     #Load the model
     if args.model in ['ML_VAE', 'MLVAE']:
         if args.aggregate == 'argmax':
@@ -101,6 +98,7 @@ def main(args):
             # We matched a file and load the latest checkpoint
             model.load_state_dict(torch.load(f"{model_path}_{highest_step}.pth"))
             step = highest_step
+            logging.info(f"Loading model from step {step}.")
 
 
     # Setup optimizer
@@ -183,7 +181,7 @@ def main(args):
             #         "epoch": epoch
             #     })
             
-            # Print detailed progress less frequently
+            # Log detailed progress less frequently
             if step % args.checkpoint_freq == 0:
                 logging.info(f'Step [{step}/{num_training_steps}], Epoch: {epoch}, Loss: {loss.item():.4f}, '
                              f'ELBO: {elbo.item():.4f}')
@@ -200,7 +198,7 @@ def main(args):
     # Final log
     logging.info(
         f'Step [{step}/{num_training_steps}], Epoch: {epoch}, Loss: {loss.item():.4f}, ELBO: {elbo.item():.4f}')
-    torch.save(model.state_dict(), model_path)
+    torch.save(model.state_dict(), f'{model_path}_{step}.pth')
     visualize_model(args, step, dataset.sampler, model, device)
     
     # Save model to wandb

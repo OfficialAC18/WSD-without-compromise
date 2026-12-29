@@ -64,8 +64,6 @@ class GroupVAEBase(VAE):
         #Reconstruct the images
         x_recons_1 = self.decoder(z_sampled_1)
         x_recons_2 = self.decoder(z_sampled_2)
-        x_recons_1_max = torch.amax(x_recons_1, dim=(2,3))
-        x_recons_2_max = torch.amax(x_recons_2, dim=(2,3))
 
         #Calculate the reconstruction loss
         reconstruction_loss_1 = self.reconstruction_loss(features_x1, x_recons_1)

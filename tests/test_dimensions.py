@@ -6,7 +6,7 @@ import torch
 import pytest
 from models.VAE import VAE
 #Things to test:
-#1. Check if the the shape of image after decoding is same as the input image. (Done)
+#1. Check if the shape of image after decoding is same as the input image. (Done)
 #2. Check the shape of the latent representation. (Done)
 #3. Check that the mean and variance are not the exact same. (Done)
 #5. Check that the mean and variance are not None. (Done)
@@ -34,7 +34,7 @@ def test_forward(data_shape, latent_dim):
     x = torch.randn(64, *data_shape).to(mps_device)
 
     #Forward pass
-    y, z_mean, z_logvar = model(x)
+    y, _, z_mean, z_logvar = model(x)
 
 
     #Check if the shape of the image is the same
