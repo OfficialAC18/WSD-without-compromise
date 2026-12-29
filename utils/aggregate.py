@@ -49,6 +49,6 @@ def aggregate_max(z_mean, z_logvar,
         z_agg_logvar: torch.Tensor, aggregated log variance
     """
     threshold = 0.5 * (torch.max(per_point_kl, dim=1)[0] + torch.min(per_point_kl, dim=1)[0])
-    z_agg = torch.where(per_point_kl > threshold, z_mean, new_mean)
-    z_agg_logvar = torch.where(per_point_kl > threshold, z_logvar, new_logvar)
+    z_agg = torch.where(per_point_kl > threshold.unsqueeze(1), z_mean, new_mean)
+    z_agg_logvar = torch.where(per_point_kl > threshold.unsqueeze(1), z_logvar, new_logvar)
     return z_agg, z_agg_logvar
